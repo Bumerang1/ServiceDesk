@@ -1,0 +1,17 @@
+# Visual Studio
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+# Local secrets
+.env
+.env.*
+!.env.example
+# Build and publish output
+publish/
+artifacts/
+TestResults/
+*.pfx
