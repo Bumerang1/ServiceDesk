@@ -26,6 +26,61 @@ namespace ServiceDesk
                 ConfigurePermissions();
                 LoadTickets();
             };
+            var slaTimer = new System.Windows.Forms.Timer();
+
+            slaTimer.Interval = 60000;
+
+            slaTimer.Tick += (sender, e) =>
+            {
+                if (Enabled && !IsDisposed)
+                    tickets.Invalidate();
+            };
+
+            Shown += (sender, e) => slaTimer.Start();
+
+            FormClosed += (sender, e) => slaTimer.Dispose();
+            tickets.CellFormatting += (sender, e) =>
+            {
+                if (e.RowIndex < 0)
+                    return;
+
+                var row = tickets.Rows[e.RowIndex];
+                if (tickets.Columns[e.ColumnIndex].Name == "SLA")
+                {
+                    if (Convert.ToString(e.Value) == "В межах терміну" &&
+                        DateTime.TryParseExact(
+                            Convert.ToString(row.Cells["Deadline"].Value),
+                            "dd.MM.yyyy HH:mm",
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.None,
+                            out DateTime deadline))
+                    {
+                        if (DateTime.Now > deadline)
+                        {
+                            e.Value = "Прострочено";
+                            e.CellStyle.BackColor = Color.LightCoral;
+                            e.FormattingApplied = true;
+                        }
+                    }
+                }
+
+                string status =
+                    Convert.ToString(row.Cells["Status"].Value) ?? "";
+
+                if (status != "Нова" && status != "Призначена")
+                    return;
+
+                if (DateTime.TryParseExact(
+                    Convert.ToString(row.Cells["Date"].Value),
+                    "dd.MM.yyyy HH:mm",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out DateTime createdAt))
+                {
+                    if (DateTime.Now > createdAt.AddHours(24))
+                        e.CellStyle.BackColor = Color.LightCoral;
+                }
+            };
         }
 
         private void ConfigurePermissions()
@@ -54,6 +109,9 @@ namespace ServiceDesk
                                 "Оновити" => true,
                                 "Історія змін" => isAdmin,
                                 "Статистика" => isAdmin,
+                                "Обладнання" => isAdmin || isSpecialist,
+                                "Обладнання заявки" => isAdmin,
+                                "Коментарі" => true,
                                 _ => false
                             };
                         }
@@ -236,7 +294,45 @@ namespace ServiceDesk
         statisticsForm.ShowDialog(this);
     }));
             }
+            if (Database.CurrentUserRole == "admin" ||
+    Database.CurrentUserRole == "specialist")
+            {
+                managePanel.Controls.Add(
+                    MakeButton("Обладнання", (sender, e) =>
+                    {
+                        using var equipmentForm = new EquipmentForm();
+                        equipmentForm.ShowDialog(this);
+                    }));
+            }
+            if (Database.CurrentUserRole == "admin")
+            {
+                managePanel.Controls.Add(
+                    MakeButton("Обладнання заявки", (sender, e) =>
+                    {
+                        var row = GetSelectedRow();
 
+                        if (row == null)
+                            return;
+
+                        int id = Convert.ToInt32(row.Cells["Id"].Value);
+
+                        using var form = new TicketEquipmentForm(id);
+                        form.ShowDialog(this);
+                    }));
+            }
+            managePanel.Controls.Add(
+    MakeButton("Коментарі", (sender, e) =>
+    {
+        var row = GetSelectedRow();
+
+        if (row == null)
+            return;
+
+        int id = Convert.ToInt32(row.Cells["Id"].Value);
+
+        using var form = new TicketCommentsForm(id);
+        form.ShowDialog(this);
+    }));
             tickets.Dock = DockStyle.Fill;
             tickets.BackgroundColor = Color.White;
             tickets.AutoSizeColumnsMode =
@@ -388,6 +484,22 @@ namespace ServiceDesk
                     ColorPriority(tickets.Rows[index]);
 
                     tickets.Rows[index].Cells["SLA"].Style.BackColor = slaColor;
+                    if (!item.IsNull("created_at"))
+                    {
+                        DateTime createdAt =
+                            Convert.ToDateTime(item["created_at"]);
+
+                        string currentStatus =
+                            Convert.ToString(item["status"]) ?? "";
+
+                        if ((currentStatus == "Нова" ||
+                             currentStatus == "Призначена") &&
+                            DateTime.Now > createdAt.AddHours(24))
+                        {
+                            tickets.Rows[index].DefaultCellStyle.BackColor =
+                                Color.LightCoral;
+                        }
+                    }
 
                 }
 

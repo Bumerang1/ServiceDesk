@@ -77,3 +77,41 @@ END//
 DELIMITER ;
 
 -- Configure the servicedesk_app account separately before starting the app.
+
+-- Equipment inventory
+CREATE TABLE IF NOT EXISTS equipment (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    inventory_number VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    room VARCHAR(50) NOT NULL,
+    employee VARCHAR(100),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+-- Many-to-many relationship
+CREATE TABLE IF NOT EXISTS ticket_equipment (
+    ticket_id INT NOT NULL,
+    equipment_id INT NOT NULL,
+    PRIMARY KEY (ticket_id, equipment_id),
+    FOREIGN KEY (ticket_id)
+        REFERENCES tickets(id) ON DELETE CASCADE,
+    FOREIGN KEY (equipment_id)
+        REFERENCES equipment(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+-- Ticket comments
+CREATE TABLE IF NOT EXISTS ticket_comments (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    ticket_id INT NOT NULL,
+    user_id INT NOT NULL,
+    comment_text TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (ticket_id)
+        REFERENCES tickets(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id)
+        REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
