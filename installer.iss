@@ -1,6 +1,6 @@
 [Setup]
 AppName=Service Desk
-AppVersion=1.0
+AppVersion=1.1
 AppPublisher=Берека Андрій Вікторович
 DefaultDirName={autopf}\ServiceDesk
 DefaultGroupName=Service Desk
